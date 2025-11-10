@@ -61,6 +61,7 @@
 <script setup>
 import { onMounted, computed } from 'vue';
 import { useLessonStore } from '../stores/lessonStore';
+import { getStatusSeverity } from '../utils/statusUtils';
 import ProgressBar from 'primevue/progressbar';
 import TabView from 'primevue/tabview';
 import TabPanel from 'primevue/tabview';
@@ -91,15 +92,6 @@ const statusSummary = computed(() => [
     bgClass: 'bg-green-100'
   }
 ]);
-
-const getStatusSeverity = (status) => {
-  const severities = {
-    'pending': 'warning',
-    'in-progress': 'info',
-    'completed': 'success'
-  };
-  return severities[status] || 'info';
-};
 
 const markComplete = async (lessonId) => {
   await lessonStore.updateLessonStatus(lessonId, 'completed');

@@ -117,69 +117,7 @@
       modal
       class="p-fluid"
     >
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="field">
-          <label for="student">Student</label>
-          <Dropdown
-            id="student"
-            v-model="lessonForm.student"
-            :options="authStore.user.children"
-            optionLabel="name"
-            optionValue="_id"
-            placeholder="Select a Student"
-            class="w-full"
-            required
-          />
-        </div>
-        <div class="field">
-          <label for="title">Title</label>
-          <InputText 
-            id="title" 
-            v-model="lessonForm.title" 
-            required 
-            autofocus
-          />
-        </div>
-        <div class="field">
-          <label for="subject">Subject</label>
-          <InputText 
-            id="subject" 
-            v-model="lessonForm.subject" 
-            required
-          />
-        </div>
-        <div class="field">
-          <label for="lessonDateTime">Date & Time</label>
-          <Calendar
-            id="lessonDateTime"
-            v-model="lessonForm.dateTime"
-            showTime
-            showIcon
-            hourFormat="12"
-            :minDate="new Date()"
-            required
-          />
-        </div>
-        <div class="field">
-          <label for="duration">Duration (minutes)</label>
-          <InputNumber 
-            id="duration" 
-            v-model="lessonForm.duration" 
-            required
-            :min="1"
-            :max="480"
-          />
-        </div>
-        <div class="field col-span-2">
-          <label for="description">Description</label>
-          <Textarea 
-            id="description" 
-            v-model="lessonForm.description" 
-            rows="3" 
-            required
-          />
-        </div>
-      </div>
+      <LessonForm v-model="lessonForm" />
       <template #footer>
         <Button 
           label="Cancel" 
@@ -203,69 +141,7 @@
       modal
       class="p-fluid"
     >
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="field">
-          <label for="student">Student</label>
-          <Dropdown
-            id="student"
-            v-model="editForm.student"
-            :options="authStore.user.children"
-            optionLabel="name"
-            optionValue="_id"
-            placeholder="Select a Student"
-            class="w-full"
-            required
-          />
-        </div>
-        <div class="field">
-          <label for="title">Title</label>
-          <InputText 
-            id="title" 
-            v-model="editForm.title" 
-            required 
-            autofocus
-          />
-        </div>
-        <div class="field">
-          <label for="subject">Subject</label>
-          <InputText 
-            id="subject" 
-            v-model="editForm.subject" 
-            required
-          />
-        </div>
-        <div class="field">
-          <label for="lessonDateTime">Date & Time</label>
-          <Calendar
-            id="lessonDateTime"
-            v-model="editForm.dateTime"
-            showTime
-            showIcon
-            hourFormat="12"
-            :minDate="new Date()"
-            required
-          />
-        </div>
-        <div class="field">
-          <label for="duration">Duration (minutes)</label>
-          <InputNumber 
-            id="duration" 
-            v-model="editForm.duration" 
-            required
-            :min="1"
-            :max="480"
-          />
-        </div>
-        <div class="field col-span-2">
-          <label for="description">Description</label>
-          <Textarea 
-            id="description" 
-            v-model="editForm.description" 
-            rows="3" 
-            required
-          />
-        </div>
-      </div>
+      <LessonForm v-model="editForm" />
       <template #footer>
         <Button 
           label="Cancel" 
@@ -296,6 +172,7 @@ import FullCalendar from '@fullcalendar/vue3';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import interactionPlugin from '@fullcalendar/interaction';
 import timeGridPlugin from '@fullcalendar/timegrid';
+import LessonForm from '../components/LessonForm.vue';
 
 // PrimeVue components
 import Dialog from 'primevue/dialog';
@@ -307,6 +184,14 @@ import Textarea from 'primevue/textarea';
 import Dropdown from 'primevue/dropdown';
 import Calendar from 'primevue/calendar';
 import ConfirmDialog from 'primevue/confirmdialog';
+
+// Utils
+import { 
+  STATUS_LABELS as statusColors,
+  getStatusColor,
+  getStatusSeverity 
+} from '../utils/statusUtils';
+import { showToast } from '../utils/toastUtils';
 
 const authStore = useAuthStore();
 const lessonStore = useLessonStore();
@@ -333,30 +218,6 @@ const editForm = reactive({
   student: null
 });
 
-const statusColors = [
-  { label: 'Pending', color: 'var(--yellow-500)' },
-  { label: 'In Progress', color: 'var(--blue-500)' },
-  { label: 'Completed', color: 'var(--green-500)' }
-];
-
-const getStatusColor = (status) => {
-  const colors = {
-    'pending': 'var(--yellow-500)',
-    'in-progress': 'var(--blue-500)',
-    'completed': 'var(--green-500)'
-  };
-  return colors[status] || colors.pending;
-};
-
-const getStatusSeverity = (status) => {
-  const severities = {
-    'pending': 'warning',
-    'in-progress': 'info',
-    'completed': 'success'
-  };
-  return severities[status] || 'info';
-};
-
 const newLessonDialog = reactive({
   visible: false,
   date: null
@@ -371,15 +232,17 @@ const lessonForm = reactive({
   duration: 30
 });
 
+const getDefaultFormState = (date = null) => ({
+  title: '',
+  subject: '',
+  description: '',
+  student: null,
+  dateTime: date,
+  duration: 30
+});
+
 const resetLessonForm = () => {
-  Object.assign(lessonForm, {
-    title: '',
-    subject: '',
-    description: '',
-    student: null,
-    dateTime: newLessonDialog.date,
-    duration: 30
-  });
+  Object.assign(lessonForm, getDefaultFormState(newLessonDialog.date));
 };
 
 const events = computed(() => 
@@ -411,15 +274,6 @@ const calendarOptions = computed(() => ({
       newLessonDialog.visible = true;
     }
   },
-  events: lessonStore.lessons.map(lesson => ({
-    id: lesson._id,
-    title: lesson.title,
-    start: lesson.date,
-    end: new Date(new Date(lesson.date).getTime() + lesson.duration * 60000),
-    backgroundColor: getStatusColor(lesson.status),
-    borderColor: getStatusColor(lesson.status),
-    extendedProps: { lesson }
-  })),
   eventClick: (info) => {
     lessonDialog.lesson = info.event.extendedProps.lesson;
     lessonDialog.visible = true;
@@ -435,91 +289,97 @@ const closeLessonDialog = () => {
 const updateLessonStatus = async (lessonId, status) => {
   try {
     await lessonStore.updateLessonStatus(lessonId, status);
-    toast.add({
+    showToast(toast, {
       severity: 'success',
       summary: 'Success',
       detail: `Lesson marked as ${status}`
     });
     closeLessonDialog();
   } catch (error) {
-    toast.add({
+    showToast(toast, {
       severity: 'error',
       summary: 'Error',
       detail: error.message
     });
+  }
+};
+
+const validateLessonForm = (form) => {
+  if (!form.student || !form.title || !form.subject || !form.description || !form.duration) {
+    throw new Error('Please fill in all required fields');
+  }
+};
+
+const prepareFormData = (form, isNew = false) => {
+  const data = {
+    student: form.student,
+    title: form.title,
+    subject: form.subject,
+    description: form.description,
+    duration: form.duration,
+    date: form.dateTime.toISOString()
+  };
+
+  if (isNew) {
+    data.status = 'pending';
+    data.createdBy = authStore.user._id;
+  }
+
+  return data;
+};
+
+const saveLesson = async (form, isNew = false) => {
+  try {
+    validateLessonForm(form);
+    const lessonData = prepareFormData(form, isNew);
+
+    if (isNew) {
+      await lessonStore.createLesson(lessonData);
+    } else {
+      await lessonStore.updateLesson(form._id, lessonData);
+    }
+
+    await lessonStore.fetchLessons();
+    showToast(toast, {
+      severity: 'success',
+      summary: 'Success',
+      detail: `Lesson ${isNew ? 'created' : 'updated'} successfully`
+    });
+
+    return true;
+  } catch (error) {
+    showToast(toast, {
+      severity: 'error',
+      summary: 'Error',
+      detail: error.message
+    });
+    return false;
   }
 };
 
 const saveNewLesson = async () => {
-  try {
-    // Validate required fields
-    if (!lessonForm.student || !lessonForm.title || !lessonForm.subject || !lessonForm.description || !lessonForm.duration) {
-      throw new Error('Please fill in all required fields');
-    }
-
-    // Prepare lesson data
-    const lessonData = {
-      student: lessonForm.student,
-      title: lessonForm.title,
-      subject: lessonForm.subject,
-      description: lessonForm.description,
-      duration: lessonForm.duration,
-      date: lessonForm.dateTime.toISOString(),
-      status: 'pending',
-      createdBy: authStore.user._id
-    };
-
-    // Create the lesson and refresh the lessons list
-    await lessonStore.createLesson(lessonData);
-    await lessonStore.fetchLessons();
-
-    toast.add({
-      severity: 'success',
-      summary: 'Success',
-      detail: 'Lesson created successfully'
-    });
+  if (await saveLesson(lessonForm, true)) {
     newLessonDialog.visible = false;
-  } catch (error) {
-    toast.add({
-      severity: 'error',
-      summary: 'Error',
-      detail: error.message
-    });
   }
 };
 
 const editLesson = (lesson) => {
-  editForm._id = lesson._id;
-  editForm.title = lesson.title;
-  editForm.subject = lesson.subject;
-  editForm.description = lesson.description;
-  editForm.dateTime = new Date(lesson.date);
-  editForm.duration = lesson.duration;
-  editForm.student = lesson.student._id;
+  Object.assign(editForm, {
+    _id: lesson._id,
+    title: lesson.title,
+    subject: lesson.subject,
+    description: lesson.description,
+    dateTime: new Date(lesson.date),
+    duration: lesson.duration,
+    student: lesson.student._id
+  });
   editDialog.visible = true;
   lessonDialog.visible = false;
 };
 
 const saveEdit = async () => {
-  try {
-    const lessonData = {
-      ...editForm,
-      date: editForm.dateTime.toISOString()
-    };
-    await lessonStore.updateLesson(editForm._id, lessonData);
-    await lessonStore.fetchLessons();
-    toast.add({
-      severity: 'success',
-      summary: 'Success',
-      detail: 'Lesson updated successfully'
-    });
+  if (await saveLesson(editForm, false)) {
     editDialog.visible = false;
-  } catch (error) {
-    toast.add({
-      severity: 'error',
-      summary: 'Error',
-      detail: error.message
-    });
   }
 };
 
@@ -533,14 +393,14 @@ const confirmDelete = (lesson) => {
       try {
         await lessonStore.deleteLesson(lesson._id);
         await lessonStore.fetchLessons();
-        toast.add({
+        showToast(toast, {
           severity: 'success',
           summary: 'Success',
           detail: 'Lesson deleted successfully'
         });
         lessonDialog.visible = false;
       } catch (error) {
-        toast.add({
+        showToast(toast, {
           severity: 'error',
           summary: 'Error',
           detail: error.message || 'Failed to delete lesson'

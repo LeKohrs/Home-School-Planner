@@ -189,6 +189,7 @@ import { useLessonStore } from '../stores/lessonStore';
 import { useConfirm } from 'primevue/useconfirm';
 import { useToast } from 'primevue/usetoast';
 import { useAuthStore } from '../stores/authStore';
+import { STATUS_LABELS, getStatusSeverity } from '../utils/statusUtils';
 
 // PrimeVue components
 import DataTable from 'primevue/datatable';
@@ -214,11 +215,10 @@ const filters = reactive({
   title: { value: null, matchMode: 'contains' }
 });
 
-const statusOptions = [
-  { label: 'Pending', value: 'pending' },
-  { label: 'In Progress', value: 'in-progress' },
-  { label: 'Completed', value: 'completed' }
-];
+const statusOptions = STATUS_LABELS.map(status => ({
+  label: status.label,
+  value: status.label.toLowerCase().replace(' ', '-')
+}));
 
 const lessonDialog = reactive({
   visible: false,
@@ -233,15 +233,6 @@ const lessonForm = reactive({
   duration: null,
   student: null
 });
-
-const getStatusSeverity = (status) => {
-  const severities = {
-    'pending': 'warning',
-    'in-progress': 'info',
-    'completed': 'success'
-  };
-  return severities[status] || 'info';
-};
 
 const openNewLessonDialog = () => {
   Object.assign(lessonForm, {
